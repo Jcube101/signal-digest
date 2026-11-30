@@ -43,12 +43,12 @@ signal-digest/
 ```
 
 ## How it works
-1. `fetcher.py` pulls articles from 19 RSS sources published in the last 7 days, skipping URLs cached in `cache.json` within the last 21 days
+1. `fetcher.py` pulls articles from 18 RSS sources published in the last 7 days, skipping URLs cached in `cache.json` within the last 21 days
 2. `agent.py` sends all new articles to Claude with a persona-specific system prompt
 3. Claude filters ruthlessly, extracts signals as markdown hyperlinks, clusters by theme, writes digest — constrained to only reason over the provided articles
 4. `deliver.py` converts markdown to HTML via the `markdown` library, emails it (with "Job's Weekly Signal Digest" heading and date range), saves a `.md` copy to `archive/`
 5. **Production (Raspberry Pi 5):** `signal-digest.timer` and `signal-digest.service` (systemd) run the agent every Monday at 10:00 AM IST. **Development (Windows):** Task Scheduler runs `run_tracker.bat` on login; deduplication prevents duplicate deliveries. Output and errors are logged to `scheduler_log.txt`. Other Linux/macOS options are in `scheduler/`.
-6. Run `python main.py --dry-run` to test the full pipeline without updating the cache or sending email
+6. Run `python main.py --dry-run` to test the full pipeline without updating the cache or sending email. Run `python main.py --ignore-cache` to redo a digest that already went out (re-includes cached articles and sends the email)
 
 ## RSS Sources (defined in fetcher.py)
 | Name | Lens area |
@@ -60,7 +60,6 @@ signal-digest/
 | Salesforce Ben | RevOps — CRM / Agentforce |
 | Kyle Poyar | RevOps — GTM / growth |
 | TLDR AI | Agentic AI — daily AI news |
-| LangChain Blog | Agentic AI — frameworks and tooling |
 | Hugging Face Blog | Agentic AI — models and open source |
 | Latent Space | Agentic AI / Builder — AI engineering, practitioner depth |
 | Import AI | Agentic AI — frontier research synthesis (Jack Clark) |
