@@ -43,7 +43,7 @@ signal-digest/
 ```
 
 ## How it works
-1. `fetcher.py` pulls articles from 16 RSS sources published in the last 7 days, skipping URLs cached in `cache.json` within the last 21 days
+1. `fetcher.py` pulls articles from 17 RSS sources published in the last 7 days, skipping URLs cached in `cache.json` within the last 21 days
 2. `agent.py` sends all new articles to Claude with a persona-specific system prompt
 3. Claude filters ruthlessly, extracts signals as markdown hyperlinks, clusters by theme, writes digest — constrained to only reason over the provided articles
 4. `deliver.py` converts markdown to HTML via the `markdown` library, emails it (with "Job's Weekly Signal Digest" heading and date range), saves a `.md` copy to `archive/`
@@ -69,6 +69,7 @@ signal-digest/
 | SaaStr | RevOps — B2B SaaS / GTM strategy |
 | Tomasz Tunguz | RevOps — SaaS metrics / GTM benchmarks |
 | GitHub Changelog | Builder mindset — platform and tooling updates |
+| Ben's Bites | Builder / Agentic AI — practical AI building, new tools |
 
 ## Job's lens (defined in agent.py system prompt)
 - Agentic AI — how agents are built, where they're heading

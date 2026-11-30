@@ -4,7 +4,7 @@
 
 Scheduler → Fetcher → Agent → Delivery
 
-1. **Fetcher** pulls articles from 16 RSS sources published in the last 7 days; skips URLs cached within the last 21 days (`cache.json`); URLs older than 21 days are treated as new again
+1. **Fetcher** pulls articles from 17 RSS sources published in the last 7 days; skips URLs cached within the last 21 days (`cache.json`); URLs older than 21 days are treated as new again
 2. **Agent** reasons over the content — filtering, clustering, extracting signals as markdown hyperlinks `[Source: signal text](url)`, constrained to only the provided articles
 3. **Delivery** converts the digest to HTML via the `markdown` library; email opens with "Job's Weekly Signal Digest" heading and a dynamic date range (e.g. "April 5 – 11, 2026"); saves a local markdown copy to `archive/`
 4. **Scheduler** triggers the pipeline on a recurring basis. Production runs on a Raspberry Pi 5 via systemd timer (`signal-digest.timer` + `signal-digest.service`) every Monday at 10:00 AM IST. On Windows, Task Scheduler runs `run_tracker.bat` on login; the 21-day deduplication cache ensures the digest only delivers when new content exists. Output and errors are logged to `scheduler_log.txt`. See `scheduler/` for cron (Linux) and launchd (macOS) alternatives.
@@ -31,6 +31,7 @@ Run `python main.py --dry-run` to test the full pipeline without updating `cache
 | Andrew Chen | AI PM — product and growth |
 | SaaStr | RevOps — B2B SaaS / GTM strategy |
 | GitHub Changelog | Builder mindset — platform and tooling updates |
+| Ben's Bites | Builder / Agentic AI — practical AI building, new tools |
 
 ---
 
