@@ -1,17 +1,23 @@
 import feedparser
+import html
 import os
 import json
+import re
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
+
+import trafilatura
 
 SOURCES = [
     {"name": "Simon Willison", "url": "https://simonwillison.net/atom/everything/"},
     {"name": "Lenny's Newsletter", "url": "https://www.lennysnewsletter.com/feed"},
-    {"name": "Hacker News", "url": "https://hnrss.org/frontpage?points=100"},
+    {"name": "Hacker News", "url": "https://hnrss.org/frontpage?points=100", "fetch_article": True},
     {"name": "Benedict Evans", "url": "https://www.ben-evans.com/benedictevans/rss.xml"},
     {"name": "Salesforce Ben", "url": "https://www.salesforceben.com/feed/"},
     {"name": "Kyle Poyar", "url": "https://kylepoyar.substack.com/feed"},
-    {"name": "TLDR AI", "url": "https://tldr.tech/api/rss/ai"},
-    {"name": "Hugging Face Blog", "url": "https://huggingface.co/blog/feed.xml"},
+    {"name": "TLDR AI", "url": "https://tldr.tech/api/rss/ai", "fetch_article": True},
+    {"name": "Hugging Face Blog", "url": "https://huggingface.co/blog/feed.xml", "fetch_article": True},
     {"name": "Latent Space", "url": "https://www.latent.space/feed"},
     {"name": "Import AI", "url": "https://importai.substack.com/feed"},
     {"name": "Andrew Chen", "url": "https://andrewchen.com/feed/"},
@@ -23,6 +29,16 @@ SOURCES = [
     {"name": "RevOps Impact", "url": "https://revengine.substack.com/feed"},
     {"name": "The GTM Engineer", "url": "https://thegtmengineer.substack.com/feed"},
 ]
+
+# Sources marked "fetch_article" ship no usable text in their feed (Hacker News
+# only has points/comments metadata; TLDR AI and Hugging Face have none), so the
+# linked page is downloaded instead. Any other entry whose feed text is shorter
+# than MIN_TEXT_CHARS is fetched too.
+TEXT_CHARS = 1500           # text passed to the agent per article
+MIN_TEXT_CHARS = 200
+FETCH_TIMEOUT_SECONDS = 10
+FETCH_WORKERS = 8
+USER_AGENT = "Mozilla/5.0 (compatible; SignalDigest/1.0; personal RSS reader)"
 
 CACHE_FILE = "cache.json"
 CACHE_TTL_DAYS = 21
@@ -55,6 +71,48 @@ def save_cache(cache):
             json.dump(cache, f, indent=2, sort_keys=True)
     except Exception as e:
         print(f"  WARNING: Cache save error: {e}")
+
+def clean_html(raw):
+    """Strip tags and collapse whitespace."""
+    text = re.sub(r"<[^>]+>", " ", raw or "")
+    return re.sub(r"\s+", " ", html.unescape(text)).strip()
+
+
+def best_feed_text(entry):
+    """Return the longest text the feed offers: summary or full content."""
+    candidates = [entry.get("summary", "")]
+    candidates += [c.get("value", "") for c in entry.get("content", []) or []]
+    return max((clean_html(c) for c in candidates), key=len, default="")
+
+
+def fetch_article_text(url):
+    """Download a page and extract its main text. Returns "" on any failure."""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT_SECONDS) as resp:
+            if "html" not in resp.headers.get("Content-Type", ""):
+                return ""
+            page = resp.read(2_000_000).decode(resp.headers.get_content_charset() or "utf-8", "replace")
+        return re.sub(r"\s+", " ", trafilatura.extract(page, include_comments=False) or "").strip()
+    except Exception:
+        return ""
+
+
+def enrich_with_article_text(articles):
+    """Fill in text for articles that need their page fetched, in parallel."""
+    todo = [a for a in articles if a.pop("_fetch") and a["url"]]
+    if not todo:
+        return
+    print(f"\nFetching article text for {len(todo)} items with thin feed text...")
+    with ThreadPoolExecutor(max_workers=FETCH_WORKERS) as pool:
+        texts = list(pool.map(lambda a: fetch_article_text(a["url"]), todo))
+    filled = 0
+    for article, text in zip(todo, texts):
+        if len(text) > len(article["summary"]):
+            article["summary"] = text[:TEXT_CHARS]
+            filled += 1
+    print(f"  Filled {filled}/{len(todo)} (the rest keep their feed text or title only)")
+
 
 def fetch_recent_articles(days_back=7, dry_run=False, ignore_cache=False):
     cutoff = datetime.now() - timedelta(days=days_back)
@@ -100,18 +158,22 @@ def fetch_recent_articles(days_back=7, dry_run=False, ignore_cache=False):
                         continue
                     # seen_date is older than TTL — treat as new (entry refreshed on save)
 
+                text = best_feed_text(entry)
                 articles.append({
                     "source": source["name"],
                     "title": entry.get("title", "No title"),
                     "url": url,
-                    "summary": entry.get("summary", "")[:500],  # trim long summaries
+                    "summary": text[:TEXT_CHARS],
                     "published": published.strftime("%Y-%m-%d") if published else "Unknown",
+                    "_fetch": source.get("fetch_article", False) or len(text) < MIN_TEXT_CHARS,
                 })
 
         except Exception as e:
             print(f"  ERROR fetching {source['name']}: {e}")
             failed_sources.append(source["name"])
             continue
+
+    enrich_with_article_text(articles)
 
     if failed_sources:
         print(f"\nFailed sources ({len(failed_sources)}): {', '.join(failed_sources)}")

@@ -13,7 +13,7 @@ Job Joseph — Principal Program Manager, Revenue Operations. AI PM identity. Bu
 ## Stack
 - **Language**: Python 3.11.9
 - **LLM**: Claude via Anthropic API (`claude-opus-5-5`)
-- **Libraries**: `anthropic`, `feedparser`, `python-dotenv`, `markdown`
+- **Libraries**: `anthropic`, `feedparser`, `trafilatura`, `python-dotenv`, `markdown`
 - **Delivery**: Gmail via SMTP SSL
 - **Scheduler**: systemd timer on Raspberry Pi (production); Windows Task Scheduler via `run_tracker.bat` (development). Additional cron/launchd configs in `scheduler/`.
 - **Environment**: `.env` file with `ANTHROPIC_API_KEY`, `EMAIL_ADDRESS`, `EMAIL_PASSWORD`
@@ -23,7 +23,7 @@ Job Joseph — Principal Program Manager, Revenue Operations. AI PM identity. Bu
 signal-digest/
 ├── signal_digest/
 │   ├── __init__.py
-│   ├── fetcher.py       # pulls RSS feeds, filters by date, deduplicates via cache.json
+│   ├── fetcher.py       # pulls RSS feeds, filters by date, deduplicates via cache.json, fetches article text for thin feeds
 │   ├── agent.py         # Claude reasoning loop — the actual agent
 │   └── deliver.py       # HTML email (via markdown library) + local archive
 ├── scheduler/           # cross-platform scheduler configs (Linux/macOS)
@@ -43,7 +43,7 @@ signal-digest/
 ```
 
 ## How it works
-1. `fetcher.py` pulls articles from 18 RSS sources published in the last 7 days, skipping URLs cached in `cache.json` within the last 21 days
+1. `fetcher.py` pulls articles from 18 RSS sources published in the last 7 days, skipping URLs cached in `cache.json` within the last 21 days; uses each entry's richest text (summary or full content), and for thin feeds (Hacker News, TLDR AI, Hugging Face, or any entry under 200 chars) downloads the article page and extracts its main text with `trafilatura`
 2. `agent.py` sends all new articles to Claude with a persona-specific system prompt
 3. Claude filters ruthlessly, extracts signals as markdown hyperlinks, clusters by theme, writes digest — constrained to only reason over the provided articles
 4. `deliver.py` converts markdown to HTML via the `markdown` library, emails it (with "Job's Weekly Signal Digest" heading and date range), saves a `.md` copy to `archive/`
@@ -87,7 +87,7 @@ signal-digest/
 ```bash
 python -m venv venv
 venv\Scripts\activate
-pip install -U anthropic feedparser python-dotenv markdown  # anthropic 2.x+ needed for claude-opus-5-5 params
+pip install -U anthropic feedparser trafilatura python-dotenv markdown  # anthropic 2.x+ needed for claude-opus-5-5 params
 ```
 Add `.env` with:
 ```
