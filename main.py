@@ -4,9 +4,10 @@ from signal_digest.agent import run_agent
 from signal_digest.deliver import send_digest
 
 dry_run = "--dry-run" in sys.argv
+ignore_cache = "--ignore-cache" in sys.argv  # redo a digest that already ran
 
 try:
-    articles = fetch_recent_articles(dry_run=dry_run)
+    articles = fetch_recent_articles(dry_run=dry_run, ignore_cache=ignore_cache)
     digest = run_agent(articles)
 
     print("\n" + "="*60)

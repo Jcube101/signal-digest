@@ -11,7 +11,6 @@ SOURCES = [
     {"name": "Salesforce Ben", "url": "https://www.salesforceben.com/feed/"},
     {"name": "Kyle Poyar", "url": "https://kylepoyar.substack.com/feed"},
     {"name": "TLDR AI", "url": "https://tldr.tech/api/rss/ai"},
-    {"name": "LangChain Blog", "url": "https://blog.langchain.dev/rss/"},
     {"name": "Hugging Face Blog", "url": "https://huggingface.co/blog/feed.xml"},
     {"name": "Latent Space", "url": "https://www.latent.space/feed"},
     {"name": "Import AI", "url": "https://importai.substack.com/feed"},
@@ -57,12 +56,15 @@ def save_cache(cache):
     except Exception as e:
         print(f"  WARNING: Cache save error: {e}")
 
-def fetch_recent_articles(days_back=7, dry_run=False):
+def fetch_recent_articles(days_back=7, dry_run=False, ignore_cache=False):
     cutoff = datetime.now() - timedelta(days=days_back)
     prune_cutoff = datetime.now() - timedelta(days=CACHE_TTL_DAYS)
     today = datetime.now().strftime("%Y-%m-%d")
 
     cache = {} if dry_run else load_cache()
+    # ignore_cache: re-include articles already sent (e.g. to redo a digest);
+    # the cache is still updated afterwards
+    seen = {} if ignore_cache else cache
     articles = []
     failed_sources = []
 
@@ -89,9 +91,9 @@ def fetch_recent_articles(days_back=7, dry_run=False):
                 url = entry.get("link", "")
 
                 # skip if seen within the last CACHE_TTL_DAYS days
-                if url in cache:
+                if url in seen:
                     try:
-                        seen_date = datetime.strptime(cache[url], "%Y-%m-%d")
+                        seen_date = datetime.strptime(seen[url], "%Y-%m-%d")
                     except ValueError:
                         seen_date = datetime.min
                     if seen_date >= prune_cutoff:
