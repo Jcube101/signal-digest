@@ -63,9 +63,12 @@ Summary: {a['summary']}
     print("Running agent...")
 
     try:
-        response = client.messages.create(
-            model="claude-opus-4-5",
-            max_tokens=2000,
+        response = client.beta.messages.create(
+            model="claude-opus-5-5",
+            max_tokens=16000,  # thinking tokens count against this, so leave headroom
+            output_config={"effort": "high"},
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",  # retry on a fallback model if the request is declined
             system=SYSTEM_PROMPT,
             messages=[
                 {
@@ -74,7 +77,13 @@ Summary: {a['summary']}
                 }
             ]
         )
-        return response.content[0].text
+        if response.stop_reason == "refusal":
+            print("  ERROR: Agent request was declined")
+            return "Error generating digest: the request was declined."
+        if response.stop_reason == "max_tokens":
+            print("  WARNING: Digest hit max_tokens and may be truncated")
+        # Opus 5.5 returns thinking blocks before the text, so join the text blocks
+        return "".join(b.text for b in response.content if b.type == "text")
     except Exception as e:
         print(f"  ERROR: Agent call failed: {e}")
         return "Error generating digest. Check your API key and try again."

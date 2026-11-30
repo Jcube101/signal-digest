@@ -21,6 +21,8 @@ SOURCES = [
     {"name": "Tomasz Tunguz", "url": "https://www.tomtunguz.com/index.xml"},
     {"name": "GitHub Changelog", "url": "https://github.blog/changelog/feed/"},
     {"name": "Ben's Bites", "url": "https://www.bensbites.com/feed"},
+    {"name": "RevOps Impact", "url": "https://revengine.substack.com/feed"},
+    {"name": "The GTM Engineer", "url": "https://thegtmengineer.substack.com/feed"},
 ]
 
 CACHE_FILE = "cache.json"
