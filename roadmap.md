@@ -13,6 +13,7 @@
 - [x] Dry-run mode — `python main.py --dry-run` tests full pipeline without touching cache or sending email
 - [x] Deduplication pruning — cache entries expire after 21 days; articles re-surface automatically
 - [x] At-login trigger — replaced fixed Monday 10 AM schedule; agent runs on first login of any day, deduplication handles frequency
+- [x] Article text enrichment — richest feed field (summary or full content) used, up to 1,500 chars; Hacker News, TLDR AI, Hugging Face and other thin entries get their page fetched and extracted with `trafilatura`
 - [x] Scheduler logging — stdout and stderr redirected to `scheduler_log.txt` for silent failure visibility
 
 ## Longer term
