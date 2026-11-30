@@ -20,6 +20,7 @@ SOURCES = [
     {"name": "SaaStr", "url": "https://www.saastr.com/feed/"},
     {"name": "Tomasz Tunguz", "url": "https://www.tomtunguz.com/index.xml"},
     {"name": "GitHub Changelog", "url": "https://github.blog/changelog/feed/"},
+    {"name": "Ben's Bites", "url": "https://www.bensbites.com/feed"},
 ]
 
 CACHE_FILE = "cache.json"
